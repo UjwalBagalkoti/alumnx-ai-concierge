@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "functions": {
+    "api/[...route].mjs": {
+      "includeFiles": "knowledge-base.md"
+    }
+  }
+}
+
