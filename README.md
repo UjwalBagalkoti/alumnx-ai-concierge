@@ -16,7 +16,7 @@ The UI is split into `index.html`, `styles.css`, and `app.js`; `server.mjs` serv
 
 4. Open `http://localhost:4173`. The server binds to localhost by default, with lightweight per-route rate limits.
 
-For public deployment, set `HOST=0.0.0.0` and an `APP_PASSWORD` of at least 16 characters, along with the Gemini and MCP secrets, in the hosting provider's server environment. The app requires that password before allowing API requests. Put the public deployment behind HTTPS. Do not put secrets in client-side code, source control, or the demo video.
+For a public deployment with Gemini or Alumnx MCP enabled, set an `APP_PASSWORD` of at least 16 characters and the service secrets in the hosting provider’s environment. The app requires that password before allowing API requests. Put the deployment behind HTTPS. A Vercel deployment with no live-service credentials runs in public guide mode: local knowledge answers work, while Gemini and live job search are unavailable. Do not put secrets in client-side code, source control, or the demo video.
 
 ## What works
 
@@ -27,13 +27,17 @@ For public deployment, set `HOST=0.0.0.0` and an `APP_PASSWORD` of at least 16 c
 - Resume text opens in a review dialog before it leaves the browser; unsupported required MCP search inputs are reported instead of being filled with guessed values.
 - Ranks structured portal results by recognized skills, seniority, experience, and location. It flags large mismatches and uses overlap labels rather than claiming a hiring prediction. The skill list and weights are heuristic and not validated on real outcomes. It keeps portal-provided links and does not invent listings.
 - The server proxy allows initialization, tool discovery, and job-search tools only. The `post_job` tool and unrelated MCP operations are blocked server-side.
-- Public binding requires a 16+ character access password. It uses a signed, HTTP-only, same-site cookie; the knowledge-base editor remains local-machine only.
+- Public binding with live integrations requires a 16+ character access password. It uses a signed, HTTP-only, same-site cookie; the knowledge-base editor remains local-machine only. A credential-free Vercel guide-mode demo has no access gate because it receives no third-party secrets and cannot run live job search.
 - Public files are allowlisted, so the server does not serve the knowledge base, environment template, or source files.
 - MCP follow-up requests include the negotiated protocol version, and the client handles both JSON and event-stream responses.
 - MCP requests time out after 12 seconds and reject responses larger than 1 MB.
 - The Connections panel runs a read-only MCP handshake and tool-list check, without sending a resume, so it can confirm whether resume and keyword search tools are actually exposed.
 - Gemini API input/output token counts from the API response. Cost is calculated only when both model rates are configured; otherwise the UI marks its local character-based cost as illustrative.
 - Responsive layout; no package install or third-party runtime dependency is required.
+
+## Vercel deployment
+
+`vercel.json` includes the read-only knowledge file in the API function bundle, and `api/[...route].mjs` adapts the same request handler for Vercel. A no-secret deployment is a public guide-mode demo only. Add Gemini and Alumnx MCP secrets only with a strong `APP_PASSWORD`; no API key or personal MCP URL is included in this repository.
 
 ## Local checks
 
@@ -44,3 +48,4 @@ See [SUBMISSION.md](SUBMISSION.md) for the official contest forms and required d
 ## Current limits
 
 The provided `knowledge-base.md` contains only participant-guide facts. The guide-linked Google Doc currently reports that it is in the owner's bin, so its Alumnx programs, cohorts, and success-story content could not be loaded. Import an accessible copy before evaluation. PDF text extraction is best-effort and scanned files may need text pasted into chat. Live chat needs a Gemini API key, live job search needs your personal MCP URL, and accurate cost needs your billing rates. Browser-local history is not a shared production database. `APP_PASSWORD` is a shared demo gate, not individual user accounts; add identity-provider authentication and production data storage before a public launch.
+
