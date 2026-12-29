@@ -7,15 +7,17 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || '127.0.0.1';
+const publicHost = Boolean(process.env.VERCEL) || !['127.0.0.1', 'localhost', '::1'].includes(host);
 const appPassword = process.env.APP_PASSWORD || '';
-if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !appPassword) {
-  throw new Error('Set a strong APP_PASSWORD before binding the app to a non-local host.');
-}
-if (!['127.0.0.1', 'localhost', '::1'].includes(host) && appPassword.length < 16) {
+if (publicHost && appPassword && appPassword.length < 16) {
   throw new Error('APP_PASSWORD must be at least 16 characters before binding the app to a non-local host.');
 }
 const mcpUrl = process.env.ALUMNX_MCP_URL;
 const geminiKey = process.env.GEMINI_API_KEY;
+const publicDemo = Boolean(process.env.VERCEL) && !appPassword && !mcpUrl && !geminiKey;
+if (publicHost && !appPassword && !publicDemo) {
+  throw new Error('Set a strong APP_PASSWORD before public deployment when live services are configured.');
+}
 const geminiModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 const inputRate = process.env.GEMINI_INPUT_USD_PER_MILLION ? Number(process.env.GEMINI_INPUT_USD_PER_MILLION) : NaN;
 const outputRate = process.env.GEMINI_OUTPUT_USD_PER_MILLION ? Number(process.env.GEMINI_OUTPUT_USD_PER_MILLION) : NaN;
@@ -94,7 +96,7 @@ async function mcpRequest(payload, session, protocolVersion) {
   return { result: data.result || {}, sessionId };
 }
 
-http.createServer(async (req, res) => {
+export async function handleRequest(req, res) {
   res.setHeader('x-content-type-options', 'nosniff');
   res.setHeader('referrer-policy', 'no-referrer');
   res.setHeader('x-frame-options', 'DENY');
@@ -173,7 +175,7 @@ http.createServer(async (req, res) => {
     return;
   }
   if (path === '/api/knowledge' && req.method === 'POST') {
-    if (!isLoopback(req.socket.remoteAddress)) {
+    if (process.env.VERCEL || !isLoopback(req.socket.remoteAddress)) {
       res.writeHead(403, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: 'Knowledge-base editing is allowed only from the local machine.' }));
       return;
@@ -335,4 +337,9 @@ http.createServer(async (req, res) => {
   } catch {
     res.writeHead(404); res.end('Not found');
   }
-}).listen(port, host, () => console.log(`Alumnx Concierge running at http://localhost:${port}`));
+}
+
+if (!process.env.VERCEL) {
+  http.createServer(handleRequest).listen(port, host, () => console.log(`Alumnx Concierge running at http://localhost:${port}`));
+}
+
